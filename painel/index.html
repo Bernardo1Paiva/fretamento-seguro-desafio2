@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fretamento Seguro · Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: centro de operações calmo e preciso; o que exige ação salta, o resto descansa.
+   IDEA: a tela de despacho de uma transportadora, com o mapa de rotas como mesa de controle.
+   PICTURE: mapa de rotas do Sudeste com os caminhões andando, coloridos pelo estado da carga.
+   COLOUR and TYPE: gelo #dff1f7, tinta #06222e, rosa #ff2e7e só para alerta; Space Grotesk + Inter.
+   LAYOUT: achado como título, números-chave, mapa + gráfico do caminhão selecionado, tabela da frota, alertas. */
+:root{color-scheme:light dark;
+--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#f4fbfd,#0b3040);--ink:light-dark(#06222e,#e3f3f8);
+--mute:light-dark(#4b6a76,#8fb3c0);--line:light-dark(#b9dbe6,#184657);--hot:#ff2e7e;--ok:light-dark(#0b7a75,#4fd1c5);
+--warn:light-dark(#b25e00,#ffb44d);--land:light-dark(#cfe8f1,#0d394a);--road:light-dark(#9cc6d4,#2b6276);--sea:light-dark(#bfe3ef,#08283a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px)}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.08;margin:4px 0 0;text-wrap:balance}
+.sub{color:var(--mute);margin:0}
+.live{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .num{font-size:clamp(26px,3vw,34px);line-height:1.1}.kpi span{color:var(--mute);font-size:13px}
+.hot{color:var(--hot)}.warn{color:var(--warn)}.okc{color:var(--ok)}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font-size:18px;margin:0 0 2px}.card p.sub{font-size:13px}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#map{min-height:380px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:10px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr.sel td{background:light-dark(#e6f6fb,#0f3a4c)}tbody tr{cursor:pointer}
+.bar{height:8px;border-radius:5px;background:var(--line);width:90px;display:inline-block;vertical-align:middle;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px}
+.tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;border:1px solid currentColor}
+.alerts{list-style:none;margin:8px 0 0;padding:0;max-height:300px;overflow:auto}
+.alerts li{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.alerts time{color:var(--mute);font-size:12px;margin-right:8px;font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{font:500 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.primary{background:var(--hot);border-color:var(--hot);color:#fff}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+details{margin-top:10px;font-size:14px}pre{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
+.scroll{overflow-x:auto}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.hide-s{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <p class="sub">Fretamento Seguro · central de operações</p>
+    <h1 id="headline">Carregando a frota…</h1>
+  </div>
+  <div class="live"><span class="dot"></span><span id="clock">ao vivo</span></div>
+</header>
+
+<section class="kpis" aria-label="Indicadores">
+  <div class="kpi"><div class="num" id="k1">6</div><span>caminhões em rota</span></div>
+  <div class="kpi"><div class="num" id="k2">0</div><span>cargas fora da faixa</span></div>
+  <div class="kpi"><div class="num" id="k3">0</div><span>motores com risco alto (IA)</span></div>
+  <div class="kpi"><div class="num" id="k4">0</div><span>mensagens enviadas na última hora</span></div>
+</section>
+
+<div class="grid">
+  <section class="card">
+    <h2>Mapa da frota</h2>
+    <p class="sub">Clique num caminhão para ver os detalhes. A cor indica o estado da carga.</p>
+    <div class="fig" id="map"><svg id="mapsvg" role="img" aria-label="Mapa de rotas com os caminhões"></svg></div>
+  </section>
+  <section class="card">
+    <h2 id="selTitle">Caminhão</h2>
+    <p class="sub" id="selSub"></p>
+    <div class="fig" style="min-height:190px"><svg id="tchart" role="img" aria-label="Temperatura do baú"></svg></div>
+    <div class="fig" style="min-height:150px;margin-top:6px"><svg id="vchart" role="img" aria-label="Vibração do motor"></svg></div>
+    <div class="btns">
+      <button class="primary" id="door">Simular porta do baú aberta</button>
+      <button id="reset">Reiniciar simulação</button>
+    </div>
+  </section>
+</div>
+
+<div class="grid" style="margin-top:14px">
+  <section class="card scroll">
+    <h2>Frota</h2>
+    <table>
+      <thead><tr><th>Caminhão</th><th class="hide-s">Carga</th><th class="r">Baú</th><th>Risco do motor</th><th>Estado</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+  <section class="card">
+    <h2>Alertas</h2>
+    <p class="sub">Gerados na borda (carga) e pela IA na nuvem (motor).</p>
+    <ul class="alerts" id="alerts"></ul>
+  </section>
+</div>
+
+<p class="note">Dados simulados para o protótipo acadêmico (Desafio 2, Bernardo Ghenov Paiva). Motoristas aparecem só com as iniciais, por minimização de dados (LGPD).</p>
+<details><summary>Formato da telemetria recebida via MQTT/TLS</summary>
+<pre>tópico: frota/{caminhao}/telemetria
+{"caminhao":"FRT-03","temp":6.4,"vib_rms":0.42,"lat":-24.61,"lon":-48.70,"porta":false,"ts":1764420000}</pre>
+</details>
+</div>
+
+<script>
+{
+const CITY={"São Paulo":[-46.63,-23.55],"Rio de Janeiro":[-43.17,-22.91],"Belo Horizonte":[-43.94,-19.92],"Curitiba":[-49.27,-25.43],"Campinas":[-47.06,-22.91],"Valença":[-43.70,-22.25],"Santos":[-46.33,-23.96],"Juiz de Fora":[-43.35,-21.76]};
+const BASE=[
+ {id:"FRT-01",mot:"J. S.",carga:"Frutas",from:"São Paulo",to:"Rio de Janeiro",min:2,max:8,set:5,vib:0.30,p:0.20,sp:0.0030},
+ {id:"FRT-02",mot:"A. L.",carga:"Vacinas",from:"Rio de Janeiro",to:"Belo Horizonte",min:2,max:8,set:4.5,vib:0.28,p:0.45,sp:0.0024},
+ {id:"FRT-03",mot:"M. R.",carga:"Laticínios",from:"Curitiba",to:"São Paulo",min:2,max:8,set:5,vib:0.33,p:0.35,sp:0.0028,door:18},
+ {id:"FRT-04",mot:"C. P.",carga:"Carnes congeladas",from:"Campinas",to:"Belo Horizonte",min:-20,max:-15,set:-18,vib:0.31,p:0.10,sp:0.0022},
+ {id:"FRT-05",mot:"R. F.",carga:"Hortaliças",from:"Valença",to:"Juiz de Fora",min:2,max:8,set:6,vib:0.36,p:0.60,sp:0.0035,wear:true},
+ {id:"FRT-06",mot:"L. G.",carga:"Pescados",from:"Santos",to:"Curitiba",min:-20,max:-15,set:-17,vib:0.29,p:0.70,sp:0.0026}
+];
+let T,tick,sel,alerts,sent;
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const fmt=v=>v.toFixed(1).replace(".",",");
+function reset(){
+  T=BASE.map(b=>({...b,temp:b.set+rnd(-0.4,0.4),vibNow:b.vib,risk:8+rnd(0,8),doorOpen:false,hist:[],vhist:[],state:"ok",engine:"ok"}));
+  tick=0;sel="FRT-03";alerts=[];sent=0;
+  for(let i=0;i<60;i++)step(true);
+  render();
+}
+function status(t){return t.temp>t.max||t.temp<t.min?"crit":(t.temp>t.max-1||t.temp<t.min+0.6?"warn":"ok")}
+function addAlert(kind,txt){
+  const d=new Date();alerts.unshift({t:d.toLocaleTimeString("pt-BR"),kind,txt});alerts=alerts.slice(0,30);sent++;
+}
+function step(silent){
+  tick++;
+  for(const t of T){
+    t.p=(t.p+t.sp)%1;
+    if(t.door&&tick===60+t.door)t.doorOpen=true;
+    const target=t.doorOpen?t.set+9:t.set;
+    t.temp+= (target-t.temp)*(t.doorOpen?0.035:0.08)+rnd(-0.15,0.15);
+    const drift=t.wear?Math.min(0.55,Math.max(0,(tick-50)*0.004)):0;
+    t.vibNow=Math.max(0.1,t.vib+drift+rnd(-0.03,0.03));
+    const target_r=t.wear?Math.min(92,10+drift*150):Math.min(25,6+(t.vibNow-t.vib)*80+4);
+    t.risk+= (target_r-t.risk)*0.08+rnd(-0.4,0.4);t.risk=Math.max(1,Math.min(99,t.risk));
+    t.hist.push(t.temp);t.vhist.push(t.vibNow);if(t.hist.length>90){t.hist.shift();t.vhist.shift()}
+    const s=status(t);
+    if(!silent&&s!==t.state){
+      if(s==="crit")addAlert("crit",`${t.id}: baú a ${fmt(t.temp)} °C, fora da faixa (${t.min} a ${t.max} °C)`);
+      else if(t.state==="crit")addAlert("ok",`${t.id}: temperatura voltou para a faixa (${fmt(t.temp)} °C)`);
+    }
+    t.state=s;
+    const e=t.risk>=70?"crit":t.risk>=40?"warn":"ok";
+    if(!silent&&e!==t.engine&&e!=="ok")addAlert(e,`${t.id}: IA prevê ${e==="crit"?"falha provável do motor":"desgaste no motor"} (risco ${Math.round(t.risk)}%)`+(e==="crit"?". Agendar manutenção.":""));
+    t.engine=e;
+  }
+  if(!silent&&tick%10===0)sent+=0; // heartbeats contados abaixo
+}
+const col={ok:"var(--ok)",warn:"var(--warn)",crit:"var(--hot)"};
+const lab={ok:"Normal",warn:"Atenção",crit:"Crítico"};
+function proj(W,H){
+  const lo0=-50.2,lo1=-42.6,la0=-26.2,la1=-19.2;
+  const sx=W/(lo1-lo0),sy=H/(la1-la0),s=Math.min(sx,sy);
+  const ox=(W-(lo1-lo0)*s)/2,oy=(H-(la1-la0)*s)/2;
+  return ([lo,la])=>[ox+(lo-lo0)*s,oy+(la1-la)*s];
+}
+function pos(t,P){const a=P(CITY[t.from]),b=P(CITY[t.to]);return[a[0]+(b[0]-a[0])*t.p,a[1]+(b[1]-a[1])*t.p]}
+function drawMap(){
+  const s=$("mapsvg"),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const P=proj(W,H);
+  let h=`<rect width="${W}" height="${H}" rx="12" fill="var(--land)"/>`;
+  const coast=[[-48.6,-26.2],[-48.5,-25.6],[-47.6,-24.9],[-46.3,-24.0],[-45.4,-23.7],[-44.6,-23.2],[-43.2,-23.0],[-42.6,-22.9]].map(P);
+  h+=`<path d="M${coast.map(c=>c.join(" ")).join(" L")} L${W} ${H} L${coast[0][0]} ${H}Z" fill="var(--sea)"/>`;
+  h+=`<text x="${W-14}" y="${H-14}" text-anchor="end" font-size="12" fill="var(--mute)">Oceano Atlântico</text>`;
+  for(const t of T){const a=P(CITY[t.from]),b=P(CITY[t.to]);h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--road)" stroke-width="3" stroke-linecap="round"/>`}
+  for(const [n,c] of Object.entries(CITY)){const [x,y]=P(c);h+=`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--ink)"/><text x="${x-7}" y="${y+16}" text-anchor="end" font-size="12" fill="var(--mute)">${n}</text>`}
+  for(const t of T){
+    const [x,y]=pos(t,P),c=col[t.state==="ok"&&t.engine==="crit"?"warn":t.state],isS=t.id===sel;
+    h+=`<g data-id="${t.id}" style="cursor:pointer">`+(t.state==="crit"?`<circle cx="${x}" cy="${y}" r="16" fill="${c}" opacity=".22"/>`:"")+
+       `<circle cx="${x}" cy="${y}" r="${isS?10:8}" fill="${c}" stroke="var(--panel)" stroke-width="3"/>`+
+       `<text x="${x+14}" y="${y-10}" font-size="12" font-weight="600" fill="var(--ink)" paint-order="stroke" stroke="var(--land)" stroke-width="4">${t.id}</text></g>`;
+  }
+  s.innerHTML=h;
+}
+function line(svgId,data,lo,hi,band,unit,color,label){
+  const s=$(svgId),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const L=40,R=10,Tp=22,B=18,mn=Math.min(lo,...data),mx=Math.max(hi,...data);
+  const X=i=>L+i*(W-L-R)/89,Y=v=>Tp+(mx-v)*(H-Tp-B)/(mx-mn||1);
+  let h=`<text x="0" y="13" font-size="13" font-weight="600" fill="var(--ink)">${label}</text>`;
+  if(band)h+=`<rect x="${L}" y="${Y(band[1])}" width="${W-L-R}" height="${Y(band[0])-Y(band[1])}" fill="var(--ok)" opacity=".12"/>`+
+    `<text x="${L+6}" y="${Y(band[0])-6}" font-size="11" fill="var(--ok)">faixa segura ${band[0]} a ${band[1]} ${unit}</text>`;
+  for(const v of [mn,(mn+mx)/2,mx]){h+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${fmt(v)}</text>`}
+  h+=`<polyline fill="none" stroke="${color}" stroke-width="2.2" points="${data.map((v,i)=>X(i)+","+Y(v)).join(" ")}"/>`;
+  const last=data.length-1;h+=`<circle cx="${X(last)}" cy="${Y(data[last])}" r="4" fill="${color}"/>`;
+  h+=`<text x="${L}" y="${H-2}" font-size="11" fill="var(--mute)">últimos 90 s</text>`;
+  s.innerHTML=h;
+}
+function render(){
+  const crit=T.filter(t=>t.state==="crit").length,eng=T.filter(t=>t.engine==="crit").length;
+  const need=new Set(T.filter(t=>t.state==="crit"||t.engine==="crit").map(t=>t.id)).size;
+  $("headline").textContent=need?`${need} de ${T.length} caminhões ${need===1?"precisa":"precisam"} de atenção agora`:`Todos os ${T.length} caminhões estão dentro do esperado`;
+  $("k2").textContent=crit;$("k2").className="num "+(crit?"hot":"okc");
+  $("k3").textContent=eng;$("k3").className="num "+(eng?"hot":"okc");
+  $("k4").textContent=T.length*4+sent;
+  $("clock").textContent="ao vivo · "+new Date().toLocaleTimeString("pt-BR");
+  $("rows").innerHTML=T.map(t=>{const rc=t.risk>=70?"var(--hot)":t.risk>=40?"var(--warn)":"var(--ok)";
+    return `<tr data-id="${t.id}" class="${t.id===sel?"sel":""}"><td><b>${t.id}</b> <span style="color:var(--mute)">${t.mot}</span></td><td class="hide-s">${t.carga}</td>`+
+    `<td class="r" style="color:${col[t.state]}">${fmt(t.temp)} °C</td><td><span class="bar"><i style="width:${t.risk}%;background:${rc}"></i></span> ${Math.round(t.risk)}%</td>`+
+    `<td><span class="tag" style="color:${col[t.state==="ok"&&t.engine!=="ok"?t.engine:t.state]}">${lab[t.state==="ok"&&t.engine!=="ok"?t.engine:t.state]}</span></td></tr>`}).join("");
+  $("alerts").innerHTML=alerts.length?alerts.map(a=>`<li><time>${a.t}</time><b style="color:${col[a.kind]}">${a.kind==="crit"?"Crítico":a.kind==="warn"?"Atenção":"Resolvido"}</b> · ${a.txt}</li>`).join(""):`<li style="color:var(--mute)">Nenhum alerta até agora. A borda só envia quando algo muda.</li>`;
+  const t=T.find(x=>x.id===sel);
+  $("selTitle").textContent=`${t.id} · ${t.carga}`;
+  $("selSub").textContent=`${t.from} → ${t.to} · motorista ${t.mot} · ${Math.round(t.p*100)}% do trajeto`+(t.doorOpen?" · porta do baú aberta":"");
+  $("door").textContent=t.doorOpen?"Fechar porta do baú":"Simular porta do baú aberta";
+  line("tchart",t.hist,t.min-1,t.max+1,[t.min,t.max],"°C",col[t.state],`Temperatura do baú: ${fmt(t.temp)} °C`);
+  line("vchart",t.vhist,0,0.9,null,"g",t.engine==="crit"?"var(--hot)":t.engine==="warn"?"var(--warn)":"var(--ok)",`Vibração do motor: ${fmt(t.vibNow)} g RMS · risco IA ${Math.round(t.risk)}%`);
+  drawMap();
+}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-id]");if(g){sel=g.dataset.id;render()}});
+$("door").addEventListener("click",()=>{const t=T.find(x=>x.id===sel);t.doorOpen=!t.doorOpen;t.door=0;addAlert(t.doorOpen?"warn":"ok",`${t.id}: porta do baú ${t.doorOpen?"aberta":"fechada"}`);render()});
+$("reset").addEventListener("click",reset);
+const ro=new ResizeObserver(()=>render());ro.observe($("map"));
+reset();
+setInterval(()=>{step(false);render()},1000);
+}
+</script>
+</body>
+</html>

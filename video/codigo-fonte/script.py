@@ -1,0 +1,107 @@
+SCENES = [
+ ("abertura", "Apresentação", [
+  "Olá! Eu sou o Bernardo Ghenov Paiva, do oitavo período de Engenharia de Software.",
+  "Este é o Desafio 2, o projeto final: o Sistema de Logística Conectada, que chamei de Fretamento Seguro.",
+  "No Desafio 1, eu construí um termômetro inteligente para a geladeira de vacinas. Agora, essa ideia sai da clínica e vai para a estrada.",
+  "Vou mostrar a motivação de cada escolha, os aprendizados da jornada e por que essa ideia pode virar um produto de sucesso.",
+ ]),
+ ("cenario", "O problema", [
+  "O cenário é uma transportadora com uma frota de caminhões refrigerados, levando cargas perecíveis como laticínios, carnes e vacinas.",
+  "Se a temperatura do baú sair da faixa, a carga inteira pode ser perdida. E se o motor quebrar no meio da viagem, a carga também se perde enquanto espera o socorro.",
+  "Por isso, o sistema precisa fazer cinco coisas: coletar os dados, enviar para a nuvem, proteger esses dados, prever falhas mecânicas e se sustentar como negócio.",
+ ]),
+ ("arquitetura", "Arquitetura ponta a ponta", [
+  "Esta é a arquitetura completa, do caminhão até o cliente.",
+  "No caminhão, um ESP32 com 4G e GPS mede a temperatura do baú e a vibração do motor, e mantém o alarme local funcionando na borda.",
+  "Os dados viajam pela rede móvel usando MQTT com criptografia TLS e um certificado digital exclusivo para cada aparelho.",
+  "Na nuvem, uma plataforma IoT como o ThingsBoard ou o AWS IoT Core guarda o histórico e dispara as regras de alerta.",
+  "A inteligência artificial lê esse histórico e calcula o risco de falha de cada motor.",
+  "E tudo chega às aplicações: o dashboard em tempo real, os alertas no celular e o painel do cliente. A segurança atravessa todas as camadas.",
+ ]),
+ ("nuvem", "Módulo 6 · Nuvem e Plataforma IoT", [
+  "Módulo 6: nuvem e plataforma IoT. A escolha era entre um dashboard em tempo real ou a atualização remota de firmware, o OTA.",
+  "Eu priorizei o dashboard. O motivo, em uma linha: sem enxergar a temperatura da carga agora, a empresa perde perecíveis hoje.",
+  "O OTA corrige o software, mas não salva uma carga que está esquentando na estrada. Por isso ele entra como segunda fase.",
+  "Para provar a ideia, construí um protótipo funcional do painel, com seis caminhões simulados.",
+  "Ele mostra o mapa da frota, a temperatura de cada baú com a faixa segura destacada, a vibração do motor e o risco calculado pela IA.",
+  "Aqui, o caminhão três está com a porta do baú aberta. A temperatura sobe, sai da faixa e o painel dispara um alerta crítico na mesma hora.",
+  "E aqui a IA detecta que o motor do caminhão cinco está se desgastando, antes de qualquer quebra.",
+ ]),
+ ("seguranca", "Módulo 7 · Segurança e LGPD", [
+  "Módulo 7: segurança e LGPD. A localização do motorista é um dado pessoal.",
+  "O artigo 46 da LGPD exige medidas técnicas para proteger os dados contra acesso não autorizado e vazamento, desde a concepção do produto.",
+  "O cuidado básico que adotei: toda comunicação via MQTT sobre TLS, na porta 8883, com um certificado X.509 único por caminhão.",
+  "Nunca uso senha fixa no código. Se um rastreador for roubado, basta revogar o certificado dele, sem expor o resto da frota.",
+  "No dispositivo, ativo o Secure Boot e a criptografia da memória do ESP32. Na nuvem, criptografia em repouso e acesso por perfil.",
+  "E pela minimização de dados, o GPS só é coletado durante a jornada, e o painel mostra apenas as iniciais do motorista.",
+ ]),
+ ("ia", "Módulo 8 · IA e Gêmeos Digitais", [
+  "Módulo 8: inteligência artificial e gêmeos digitais.",
+  "A vantagem da AIoT é enxergar padrões que um limite fixo não enxerga: o aumento lento da vibração, junto com o aquecimento do motor, semanas antes da quebra.",
+  "O modelo trabalha em duas etapas. Primeiro, uma detecção de anomalia aprende o comportamento normal de cada motor.",
+  "Depois, com o histórico de manutenções, um modelo de previsão estima em quantos dias o componente deve falhar.",
+  "O gêmeo digital é uma réplica virtual de cada caminhão na nuvem, onde dá para simular cenários sem arriscar o veículo real.",
+  "No painel, isso vira um índice de risco de zero a cem por cento. Acima de setenta, a manutenção é agendada. A manutenção deixa de ser corretiva e passa a ser programada.",
+ ]),
+ ("mercados", "Módulo 9 · Casos de Uso", [
+  "Módulo 9: casos de uso. A mesma arquitetura pode ser levada para a Saúde Conectada, a IoMT.",
+  "O exemplo é a cadeia de frio de vacinas, insulina e bolsas de sangue: do laboratório, passando pelo transporte, até a geladeira da unidade de saúde.",
+  "Isso fecha o ciclo com o Desafio 1. O termômetro da geladeira de vacinas vira um elo de uma rede inteira de rastreabilidade.",
+  "E também daria para aplicar em Smart Cities, por exemplo com manutenção preditiva e localização em tempo real nos ônibus urbanos.",
+ ]),
+ ("industria", "Módulo 10 · Industrialização", [
+  "Módulo 10: mercado e industrialização. O protótipo funcionou na bancada. E agora?",
+  "O próximo passo obrigatório é projetar uma placa de circuito própria e obter a homologação da Anatel.",
+  "Pela Lei Geral de Telecomunicações, qualquer produto que transmita por 4G, Wi-Fi ou Bluetooth precisa ser homologado para ser vendido no Brasil.",
+  "A placa própria junta ESP32, módulo 4G, GPS e acelerômetro, com fonte protegida para a bateria do caminhão e um gabinete à prova de poeira e água.",
+  "Depois vêm os testes de temperatura, vibração e compatibilidade eletromagnética, a certificação em laboratório e um lote piloto numa transportadora parceira.",
+ ]),
+ ("negocio", "Modelo de negócio", [
+  "Agora, a justificativa comercial.",
+  "O modelo é de assinatura mensal por caminhão. O rastreador é instalado em comodato, e o cliente paga pela conectividade, pela nuvem, pelo painel e pela inteligência artificial.",
+  "O plano essencial cobre temperatura, localização e alertas. O plano preditivo adiciona a IA de manutenção.",
+  "O argumento de venda é simples: uma única carga perdida ou um caminhão quebrado na estrada custa muito mais do que um ano de assinatura da frota inteira.",
+  "E o negócio escala: a receita é recorrente, o mesmo software atende centenas de empresas, e cada caminhão novo melhora os dados que treinam a IA.",
+ ]),
+ ("conclusao", "Aprendizados e conclusão", [
+  "Para fechar, os aprendizados da jornada.",
+  "Decidir na borda continua sendo a base: economiza rede e mantém o alarme funcionando sem sinal.",
+  "Segurança e LGPD precisam entrar no início do projeto, e não no final.",
+  "O valor para o cliente está na decisão, evitar perda e quebra, e não no dado bruto.",
+  "E sair da bancada exige engenharia de produto e certificação, que precisam estar no plano desde cedo.",
+  "O Fretamento Seguro junta tudo isso: dados em tempo real, segurança, inteligência artificial, um mercado claro e um caminho até o produto. Obrigado pela atenção!",
+ ]),
+]
+
+TTS_FIX = [
+ ("X.509", "xis quinhentos e nove"),
+ ("AWS IoT Core", "a dáblio ésse ai ó tê córe"),
+ ("ThingsBoard", "tíngs bórd"),
+ ("ESP32", "ê ésse pê trinta e dois"),
+ ("MQTT", "ême quê tê tê"),
+ ("TLS", "tê éle ésse"),
+ ("OTA", "ó tê á"),
+ ("LGPD", "éle gê pê dê"),
+ ("AIoT", "ei ai ó tê"),
+ ("IoMT", "ai ó ême tê"),
+ ("IoT", "ai ó tê"),
+ ("Wi-Fi", "uai fai"),
+ ("Bluetooth", "blutúf"),
+ ("GPS", "gê pê ésse"),
+ ("Secure Boot", "sicúr bút"),
+ ("Smart Cities", "ismárt cítis"),
+ ("dashboard", "déchbórd"),
+ ("Ghenov", "Guênov"),
+ ("Desafio 1", "Desafio um"), ("Desafio 2", "Desafio dois"),
+ ("Módulo 6", "Módulo seis"), ("Módulo 7", "Módulo sete"), ("Módulo 8", "Módulo oito"),
+ ("Módulo 9", "Módulo nove"), ("Módulo 10", "Módulo dez"),
+ ("porta 8883", "porta oito oito oito três"),
+ ("artigo 46", "artigo quarenta e seis"),
+ ("4G", "quatro gê"),
+ ("IA", "i á"),
+]
+
+def tts_text(s):
+    for a, b in TTS_FIX:
+        s = s.replace(a, b)
+    return s
