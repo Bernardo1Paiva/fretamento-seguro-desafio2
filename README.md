@@ -5,15 +5,15 @@ Projeto final de IoT para monitorar uma frota de caminhões refrigerados que tra
 **Aluno:** Bernardo Ghenov Paiva  
 **Curso:** Engenharia de Software, 8º período
 
-**Painel online:** _link da Cloudflare (em breve)_
+**Painel online (Cloudflare Pages):** https://fretamento-seguro.pages.dev
 
 ## O que tem neste repositório
 
 | Pasta / arquivo | Conteúdo |
 | --- | --- |
 | `relatorio/` | Relatório técnico em PDF: nuvem, segurança e LGPD, IA preditiva, casos de uso, industrialização e modelo de negócio |
-| `painel/index.html` | Protótipo funcional do dashboard em tempo real, com 6 caminhões simulados (publicado no Cloudflare Pages) |
-| `video/Fretamento_Seguro_Bernardo.mp4` | Vídeo de apresentação animado (cerca de 6 min e 36 s) |
+| `painel/index.html` | Protótipo funcional do dashboard em tempo real, com 6 caminhões simulados (publicado em https://fretamento-seguro.pages.dev) |
+| `video/Fretamento_Seguro_Bernardo.mp4` | Vídeo de apresentação animado (cerca de 6 min e 36 s, com narração em voz neural) |
 | `video/codigo-fonte/` | Scripts em Python usados para gerar o vídeo |
 
 ## Resumo das escolhas
